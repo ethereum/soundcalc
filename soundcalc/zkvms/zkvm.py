@@ -253,6 +253,7 @@ class zkVM:
             lookups=lookups if lookups else None,
             explicit_regime=explicit_regime,
             explicit_m=explicit_m,
+            whir_johnson_m=section.get("whir_johnson_m"),
         ))
 
     @classmethod
