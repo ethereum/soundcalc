@@ -6,7 +6,10 @@ zkVMs from openvm2.toml.
 
 from pathlib import Path
 
-import toml
+try:
+    import tomllib
+except ModuleNotFoundError:  # Python < 3.11
+    import tomli as tomllib
 
 from soundcalc.common.fields import parse_field
 from soundcalc.circuits.swirl import (
@@ -25,8 +28,8 @@ OPENVM2_TOML = Path(openvm2.__file__).parent / "openvm2.toml"
 def _load_reference() -> zkVM:
     """The original bespoke OpenVM2 loader, kept verbatim (only the toml path
     is shared with the test)."""
-    with open(OPENVM2_TOML, "r") as f:
-        config = toml.load(f)
+    with open(OPENVM2_TOML, "rb") as f:
+        config = tomllib.load(f)
 
     field = parse_field(config["zkevm"]["field"])
     hash_size_bits = config["zkevm"]["hash_size_bits"]

@@ -2,7 +2,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import toml
+try:
+    import tomllib
+except ModuleNotFoundError:  # Python < 3.11
+    import tomli as tomllib
 
 from soundcalc.circuits.circuit import Circuit
 from soundcalc.circuits.deep_ali import DeepAliCircuit, DeepAliConfig
@@ -69,8 +72,8 @@ class zkVM:
         Each circuit section is built according to its protocol_family, so a
         single VM can combine circuits from different families.
         """
-        with open(toml_path, "r") as f:
-            config = toml.load(f)
+        with open(toml_path, "rb") as f:
+            config = tomllib.load(f)
 
         circuits = [
             cls._build_circuit_from_section(config, section)
