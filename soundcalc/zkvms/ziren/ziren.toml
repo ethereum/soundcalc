@@ -1,0 +1,188 @@
+[zkevm]
+name = "Ziren"
+field = "KoalaBear^5"
+version = "2.1"
+hash_size_bits = 248
+
+[[circuits]]
+protocol_family = "JAGGED"
+dense_pcs = "whir"
+name = "core"
+trace_length = 4194304
+trace_columns = 38915
+dense_length = 2097152
+log_degree = 21
+dense_batch = 544
+num_constraints = 25941
+air_max_degree = 3
+opening_points = 1
+power_batching = true
+log_inv_rate = 1
+num_iterations = 3
+folding_factors = [3, 6, 6]
+whir_log_inv_rates = [1, 4, 7, 7]
+whir_johnson_m = [0, 3, 3]
+constraint_degree = 3
+num_queries = [256, 60, 33]
+num_ood_samples = [2, 2]
+grinding_batching_phase = 14
+grinding_bits_folding = [[0, 0, 0], [9, 8, 7, 6, 5, 4], [11, 10, 9, 8, 7, 6]]
+grinding_bits_queries = [22, 22, 22]
+grinding_bits_ood = [0, 0]
+
+[[circuits.lookups]]
+name = "logup-gkr"
+logup_type = "multivariate"
+rows_L = 4194304
+rows_T = 0
+num_columns_S = 108
+num_lookups_M = 23264
+grinding_bits_lookup = 22
+multilinear_fingerprint = true
+
+[[circuits]]
+protocol_family = "JAGGED"
+dense_pcs = "whir"
+name = "recursion"
+trace_length = 1048576
+trace_columns = 291
+dense_length = 2097152
+log_degree = 21
+dense_batch = 128
+num_constraints = 286
+air_max_degree = 3
+opening_points = 1
+power_batching = true
+log_inv_rate = 1
+num_iterations = 3
+folding_factors = [3, 6, 6]
+whir_log_inv_rates = [1, 4, 7, 7]
+whir_johnson_m = [0, 3, 3]
+constraint_degree = 3
+num_queries = [256, 60, 33]
+num_ood_samples = [2, 2]
+grinding_batching_phase = 14
+grinding_bits_folding = [[0, 0, 0], [9, 8, 7, 6, 5, 4], [11, 10, 9, 8, 7, 6]]
+grinding_bits_queries = [22, 22, 22]
+grinding_bits_ood = [0, 0]
+
+[[circuits.lookups]]
+name = "logup-gkr"
+logup_type = "multivariate"
+rows_L = 1048576
+rows_T = 0
+num_columns_S = 7
+num_lookups_M = 78
+grinding_bits_lookup = 22
+multilinear_fingerprint = true
+
+[[circuits]]
+protocol_family = "JAGGED"
+dense_pcs = "whir"
+name = "root"
+explicit_regime = "list"
+explicit_m = 3
+trace_length = 1048576
+trace_columns = 291
+dense_length = 2097152
+log_degree = 21
+dense_batch = 128
+num_constraints = 286
+air_max_degree = 3
+opening_points = 1
+power_batching = true
+log_inv_rate = 5
+num_iterations = 4
+folding_factors = [2, 4, 4, 4]
+whir_log_inv_rates = [5, 8, 11, 14, 14]
+constraint_degree = 3
+num_queries = [45, 28, 20, 16]
+num_ood_samples = [2, 2, 2]
+grinding_batching_phase = 27
+grinding_bits_folding = [[15, 14], [20, 19, 18, 17], [24, 23, 22, 21], [27, 26, 25, 24]]
+grinding_bits_queries = [26, 26, 26, 26]
+grinding_bits_ood = [0, 0, 0]
+
+[[circuits.lookups]]
+name = "logup-gkr"
+logup_type = "multivariate"
+rows_L = 1048576
+rows_T = 0
+num_columns_S = 7
+num_lookups_M = 78
+grinding_bits_lookup = 22
+multilinear_fingerprint = true
+
+[[circuits]]
+protocol_family = "JAGGED"
+dense_pcs = "whir"
+name = "shrink"
+trace_length = 1048576
+trace_columns = 291
+dense_length = 2097152
+log_degree = 21
+dense_batch = 128
+num_constraints = 286
+air_max_degree = 3
+opening_points = 1
+power_batching = true
+log_inv_rate = 2
+num_iterations = 3
+folding_factors = [3, 6, 6]
+whir_log_inv_rates = [2, 5, 8, 8]
+whir_johnson_m = [0, 3, 3]
+constraint_degree = 3
+num_queries = [157, 47, 29]
+num_ood_samples = [2, 2]
+grinding_batching_phase = 14
+grinding_bits_folding = [[0, 0, 0], [12, 11, 10, 9, 8, 7], [13, 12, 11, 10, 9, 8]]
+grinding_bits_queries = [22, 22, 22]
+grinding_bits_ood = [0, 0]
+
+[[circuits.lookups]]
+name = "logup-gkr"
+logup_type = "multivariate"
+rows_L = 1048576
+rows_T = 0
+num_columns_S = 7
+num_lookups_M = 78
+grinding_bits_lookup = 22
+multilinear_fingerprint = true
+
+[[circuits]]
+protocol_family = "JAGGED"
+dense_pcs = "whir"
+name = "wrap"
+explicit_regime = "list"
+explicit_m = 3
+hash_size_bits = 254
+trace_length = 4194304
+trace_columns = 268
+dense_length = 2097152
+log_degree = 21
+dense_batch = 24
+num_constraints = 278
+air_max_degree = 9
+opening_points = 1
+power_batching = true
+log_inv_rate = 3
+num_iterations = 4
+folding_factors = [2, 4, 4, 4]
+whir_log_inv_rates = [3, 6, 9, 12, 12]
+constraint_degree = 3
+num_queries = [82, 38, 25, 19]
+num_ood_samples = [2, 2, 2]
+grinding_batching_phase = 24
+grinding_bits_folding = [[10, 9], [15, 14, 13, 12], [19, 18, 17, 16], [22, 21, 20, 19]]
+grinding_bits_queries = [24, 24, 24, 24]
+grinding_bits_ood = [0, 0, 0]
+
+[[circuits.lookups]]
+name = "logup-gkr"
+logup_type = "multivariate"
+rows_L = 4194304
+rows_T = 0
+num_columns_S = 7
+num_lookups_M = 66
+grinding_bits_lookup = 22
+multilinear_fingerprint = true
