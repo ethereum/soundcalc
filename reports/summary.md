@@ -9,6 +9,7 @@ How to read this report:
 
 | zkVM | Version | Security | Expected Proof Size | Worst-Case Proof Size | Proof system | Field | Circuits |
 |------|---------|----------|---------------------|-----------------------|--------------|-------|----------|
+| [Lambda VM](lambda_vm.md) | 0.3.1 | **128** bits (JBR) | 287 KiB | 291 KiB | DEEP-ALI + WHIR | Goldilocks³ | 4 |
 | [OpenVM2](openvm2.md) | 2.0.0 | **100** bits (mixed) | 270 KiB | 270 KiB | SWIRL + WHIR | BabyBear⁴ | 6 |
 | [Pico](pico.md) | 3.1.1 | **128** bits (mixed) | 292 KiB | 292 KiB | SWIRL + WHIR | KoalaBear⁵ | 6 |
 | [SP1](sp1.md) | 6.1.0 | **100** bits (UDR) | 524 KiB | 555 KiB | Jagged + FRI | KoalaBear⁴ | 3 |

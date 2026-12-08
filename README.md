@@ -25,6 +25,7 @@ We currently support the following zkEVMs:
 - [OpenVM2](reports/openvm2.md)
 - [Airbender](reports/airbender.md)
 - [SP1](reports/sp1.md)
+- [Lambda VM](reports/lambda_vm.md)
 
 We support proof systems based on:
 - DEEP-ALI

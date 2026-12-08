@@ -5,7 +5,7 @@ from soundcalc.common.fields import GOLDILOCKS_3
 from soundcalc.pcs.whir import WHIR, WHIRConfig
 from soundcalc.proxgaps.johnson_bound import JohnsonBoundRegime
 from soundcalc.proxgaps.unique_decoding import UniqueDecodingRegime
-from soundcalc.zkvms import dummy_whir
+from soundcalc.zkvms import dummy_whir, lambdavm
 
 
 def _whir(folding_factors, log_inv_rates=None, log_degree=20, log_inv_rate=1):
@@ -89,3 +89,36 @@ def test_dummy_whir_keeps_the_papers_schedule():
         for i, k in enumerate(whir.folding_factors):
             assert whir.log_inv_rates[i + 1] == whir.log_inv_rates[i] + k - 1
 
+
+def test_lambda_vm_loads_and_reaches_target():
+    zkvm = lambdavm.load()
+    circuits = {c.get_name(): c for c in zkvm.get_circuits()}
+    assert list(circuits) == ["base", "level_1", "level_2", "final"]
+
+    # Each chain's rates are the ones its domain's shrink gives: 3 a round in the base
+    # and the levels, 2 in the final proof, and the variables of its run in round 0.
+    def check_rates(name, first_shrink, shrink):
+        whir = circuits[name].pcs
+        for i in range(whir.num_iterations - 1):
+            reduction = first_shrink if i == 0 else shrink
+            assert whir.log_inv_rates[i + 1] == whir.log_inv_rates[i] + whir.folding_factors[i] - reduction
+
+    check_rates("base", 3 + 2, 3)
+    check_rates("level_1", 3 + 2, 3)
+    check_rates("level_2", 3 + 2, 3)
+    check_rates("final", 2 + 1, 2)
+    assert circuits["base"].pcs.log_degrees[-1] == 9
+    assert circuits["final"].pcs.log_degrees[-1] == 6
+
+    for circuit in circuits.values():
+        levels = circuit.get_security_levels()
+        assert "UDR" in levels and "JBR" in levels
+        assert levels["JBR"]["total"] >= 128
+        assert set(levels["JBR"]) >= {"fold(i=0,s=1)", "OOD(i=1)", "Shift(i=1)", "fin", "bus", "total"}
+        # One chain, no batching round.
+        assert "batching" not in levels["JBR"]
+
+    # At the slack of Lambda VM's own query rule (1/300) the weakest term is the first fold
+    # of a rate-1/2 chain.
+    jbr = circuits["base"].get_security_levels()["JBR"]
+    assert jbr["total"] == jbr["fold(i=0,s=1)"] == 128
