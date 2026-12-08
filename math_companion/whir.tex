@@ -16,6 +16,7 @@
   \item Constraint degree: \(d = \texttt{constraint\_degree}\)
   \item Log-degree in iteration \(i\): \(m_i = \texttt{log\_degrees}[i]\), and we set $m_{i+1} = m_i - k_i$ (equivalently $m_i = m_0 - \sum_{j=0}^{i-1} k_j$)
   \item Log-inverted rate in iteration \(i\): \(\mu_i = \texttt{log\_inv\_rates}[i]\), and we set $\mu_{i+1} = \mu_i + (k_i - 1)$ (equivalently $\mu_i = \log_2 \frac{1}{\rho} + \sum_{j=0}^{i-1}(k_j - 1)$)
+  \item Optionally, the rates are given explicitly instead: an implementation whose evaluation domain shrinks by \(2^{r_i}\) after iteration \(i\), where the WHIR paper has \(r_i = 1\), has $\mu_{i+1} = \mu_i + (k_i - r_i)$. The error terms below only depend on the codes \(\CC_{i,s}\), so they are computed at these rates.
   \item Iteration-round-specific RS codes:
   $$
   \CC_{i,s}=(\CC_{i,s}[\rho],\CC_{i,s}[N])_{i,s}=(2^{-\mu_i},2^{m_i-s})
