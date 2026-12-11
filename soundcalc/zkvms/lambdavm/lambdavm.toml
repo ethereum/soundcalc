@@ -1,0 +1,261 @@
+# Lambda VM v0.3.1
+#
+# Source: https://github.com/yetanotherco/lambda_vm at tag v0.3.1
+# (9983ad6e594280ed3caf080d0a058140916fc091). Every value below is read from that tree, at the
+# file and line given beside it, unless it is marked ENVELOPE (a stated upper bound, not a count)
+# or ANALYSIS (a parameter of the soundness analysis, which no prover or verifier reads).
+#
+# Proof system: a multilinear STARK over Goldilocks with challenges in its cubic extension. A
+# proof's tables are stacked into multilinear polynomials of at most 2^27 values and committed
+# with WHIR; their constraints are proven by one batched sumcheck (zerocheck) a group of tables
+# and their buses by LogUp-GKR. Merkle trees, transcript and proof of work are standard 7-round
+# BLAKE3 with 32-byte digests (crypto/multilinear/src/whir_hash.rs:1-18,41-49).
+#
+# Proof chain: BASE -> LEVEL 1 -> LEVEL 2 -> FINAL. BASE proves the RISC-V execution of a block.
+# Each level proves a program of the recursion VM that verifies the proof below it. This file
+# describes `cli prove --compression 4`, the smallest of the four profiles and the one used
+# for EthProofs. The chain stops at the first level above level 1 that fits one group of at
+# most two polynomials (prover/src/lfm/last_level.rs:116-121, level 3 on a large mainnet
+# block). That last level is proven at rate 1/16 (last_level.rs:124-135). The file contains
+# only the last proof. A verifier derives every program. In v0.3.1, compression 4 is opt-in,
+# and the CLI default is moving from compression 1 to 4.
+# Compression 1 stops at level 2 and proves it at rate 1/4, for files of about 429 to 715 KB
+# (last_level.rs:140-142). Profiles 2 and 3 wrap at rates 1/4 and 1/8. In this model the
+# last levels of profiles 1, 2 and 3 read 129.20, 129.59 and 129.53 bits, respectively, at
+# their best single slack with m as printed.
+#
+# How the WHIR chains map to this model. Each circuit below is the tallest chain its format
+# admits: the largest fold and out-of-domain errors, and the query counts of every level whose
+# tallest polynomial has 23 variables or more. A shorter level derives its counts by the same
+# rule over fewer rounds, up to five queries fewer in round 0
+# (prover/src/multilinear_prove.rs:51-53).
+# - Rounds. A chain folds k_0 variables in its first round and 4 in each later one
+#   (crypto/multilinear/src/whir_chain.rs:1737-1754) and runs the round of the WHIR paper: the
+#   successor is committed, answers one out-of-domain point, and is never opened; every query's
+#   fold value becomes a claim on it (whir_chain.rs:765-788, 4412-4421).
+# - Rates. The successor's domain is the current one shrunk by 2^s, s = min(shrink, k), where
+#   the paper has s = 1, so the log inverse rate rises by k - s a round
+#   (whir_chain.rs:1569-1608). That is `log_inv_rates`; its last entry is the rate of the
+#   domain the last round's queries check the final polynomial (or constant) on, the last
+#   function's folded k times, so the same rate.
+# - Runs. A group's polynomials are opened in runs of up to four by one chain: round 0 binds
+#   m = log2(run) more variables, after its k_0 (whir_chain.rs:1209-1251, 1507-1513), and each
+#   leaf of the run's one round-0 tree holds every polynomial's block. This is one chain over
+#   n + m variables, whose first round folds k_0 + m variables and whose domain shrinks by
+#   s + m: `log_degree` and `folding_factors[0]` below include m, and `batch_size` is 1.
+# - Queries. Round r queries the count that `num_queries(lb_r, rounds, 128, 18)` gives its own
+#   rate, a union bound over the rounds of the tallest chain included
+#   (crypto/multilinear/src/query_count.rs:121-142, whir_chain.rs:1620-1641; pinned at
+#   query_count.rs:264-266). Positions are uniform, with replacement.
+# - Proof of work. 18 bits before each round's query positions, none before the folding or the
+#   out-of-domain challenges (prover/src/zf_format.rs:192,268-272,356; whir_chain.rs:353-360).
+# - `constraint_degree` is 3: the chain's sumcheck is over w(x)·f(x), degree 2
+#   (whir_chain.rs:4142), and 3 is the smallest value this model takes.
+#
+# What this model has no term for. None is near the weakest term.
+# - The constraint sumcheck and its batching. `num_constraints`, `air_max_degree` and
+#   `opening_points` feed the DEEP-ALI terms instead, whose errors are larger than that of the
+#   multilinear zerocheck term of circuits/jagged.py at the same inputs. ENVELOPES: 2^32 is
+#   the verifier's table cap (2^16, prover/src/block_whir/format.rs:328) times 2^16 batched
+#   constraints a table (for scale: the signature-recovery table declares 1,156,
+#   prover/src/tables/ecrec_w.rs:190); degree 5 is the largest declared constraint degree (3,
+#   e.g. prover/src/constraints/cpu.rs:272) plus a row selector plus the zerocheck's eq weight
+#   (crypto/stark/src/multilinear_air.rs:776-780, multilinear_table/batched.rs:45,65); 256
+#   opening points is every row offset a constraint can read (a u8, multilinear_air.rs:38).
+# - WHIR's commitment-time out-of-domain sample, which every carried polynomial answers before
+#   the bus and constraint challenges (crypto/multilinear/src/commit_ood.rs:1-17), gives about
+#   149 to 151 bits by our own accounting. The DEEP-ALI terms carry the list size in its place.
+# - The base's two-layer GKR steps, degree 5 where this model has 3
+#   (prover/src/block_whir/format.rs:621), and the sumcheck rounds over a final polynomial's
+#   own variables (whir_chain.rs:716-728).
+# - The 128-bit collision bound of a 256-bit hash, which caps what Lambda VM itself claims.
+#
+# `gap_to_radius` is ANALYSIS, the slack to the Johnson radius. At the 1/300 of Lambda VM's
+# query-count rule (crypto/multilinear/src/query_count.rs:17,122-124), soundcalc's m gives
+# 128.3 bits for the base and the levels (the first fold of a rate-1/2 chain) and 130.3 for
+# the last chain. At soundcalc's best single slack (1/226) the base reads 130.4. With m as
+# printed in BCHKS25 Theorem 4.6, the base and levels read 129.057 bits at 1/135 and the final
+# chain reads 129.051 bits at 1/176. Lambda VM's per-round accounting with the printed m
+# (crypto/multilinear/src/whir_round_form_tests.rs:745-810) also gives 129.057 bits for its
+# weakest round, the queries of round 0 of a rate-1/2 chain at 1/135. Both readings of m give
+# at least 128 bits at their respective slacks.
+#
+# UDR. The query counts are sized for the Johnson radius at each round's own rate, so the
+# unique-decoding rows are low by design: a query buys at most one bit there.
+
+[zkevm]
+name = "Lambda VM"
+version = "0.3.1"
+field = "Goldilocks^3"
+hash_size_bits = 256
+
+
+[[circuits]]
+# BASE: the block's execution. A run of four 2^27 polynomials (the stack and table cap,
+# whir_chain.rs:649, prover/src/block_whir/format.rs:110; four a group, format.rs:553).
+# Rate 1/2, first fold 6, shrink 3, final polynomial of at most 9 variables
+# (zf_format.rs:122,126,307; format.rs:532,586-589,722-734,862-906): rounds of 6, 4, 4, 4, then
+# 2^9 values sent. Counts 229, 57, 46, 39 at log inverse rates 1, 4, 5, 6.
+protocol_family = "WHIR"
+name = "base"
+log_inv_rate = 1
+num_iterations = 4
+folding_factors = [8, 4, 4, 4]
+log_inv_rates = [1, 4, 5, 6, 6]
+log_degree = 29
+batch_size = 1
+power_batching = false
+constraint_degree = 3
+num_constraints = 4294967296
+air_max_degree = 5
+opening_points = 256
+num_queries = [229, 57, 46, 39]
+num_ood_samples = [1, 1, 1]
+grinding_batching_phase = 0
+grinding_bits_folding = [[0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]
+grinding_bits_queries = [18, 18, 18, 18]
+grinding_bits_ood = [0, 0, 0]
+gap_to_radius = 0.0033333333333333335
+
+[[circuits.lookups]]
+# The block-wide bus at the most the verifier accepts: 1,024 groups (format.rs:318), a group's
+# fractions at most one 2^27-row table of the most interactions any table has a row (1,347);
+# messages of at most 217 values, combined by powers of a challenge. Lambda VM pins
+# 218·(1024·2^27·1347 - 1)/|F| = 2^-136.836 (prover/src/tests/block_whir_tests.rs:2748-2823; the
+# premise on a group's fractions, :2825-2913).
+name = "bus"
+logup_type = "multivariate"
+multilinear_fingerprint = false
+rows_L = 137438953472
+rows_T = 0
+num_columns_S = 218
+num_lookups_M = 1347
+grinding_bits_lookup = 0
+
+
+[[circuits]]
+# LEVEL 1: verifies the base proof. The base's rate, folds, shrink and proof of work, four
+# polynomials a group, no final polynomial: every round commits its successor and the last
+# sends a constant (prover/src/lfm/levels.rs:68,168-170,2181-2187; prover/src/lfm/wlfm.rs:99,
+# 236-244,491-552,597-678). A run of four 2^27 polynomials: rounds of 6, 4, 4, 4, 4, 4, 1.
+# Counts 229, 57, 46, 39, 33, 29, 26 (pinned at whir_round_form_tests.rs:952).
+protocol_family = "WHIR"
+name = "level_1"
+log_inv_rate = 1
+num_iterations = 7
+folding_factors = [8, 4, 4, 4, 4, 4, 1]
+log_inv_rates = [1, 4, 5, 6, 7, 8, 9, 9]
+log_degree = 29
+batch_size = 1
+power_batching = false
+constraint_degree = 3
+num_constraints = 4294967296
+air_max_degree = 5
+opening_points = 256
+num_queries = [229, 57, 46, 39, 33, 29, 26]
+num_ood_samples = [1, 1, 1, 1, 1, 1]
+grinding_batching_phase = 0
+grinding_bits_folding = [[0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0]]
+grinding_bits_queries = [18, 18, 18, 18, 18, 18, 18]
+grinding_bits_ood = [0, 0, 0, 0, 0, 0]
+gap_to_radius = 0.0033333333333333335
+
+[[circuits.lookups]]
+# The recursion VM's buses. At most 130 interactions a row (the BLAKE3 round table,
+# prover/src/lfm/blake3_lean.rs:365-458) and messages of at most 58 values
+# (blake3_lean.rs:331-349). ENVELOPE: 2^37 rows, the base's own bound; a level's rows are at
+# most its committed values, 2^29 a group, and level 1 of a large mainnet block has seven groups.
+name = "bus"
+logup_type = "multivariate"
+multilinear_fingerprint = false
+rows_L = 137438953472
+rows_T = 0
+num_columns_S = 59
+num_lookups_M = 130
+grinding_bits_lookup = 0
+
+
+[[circuits]]
+# LEVEL 2: verifies the level 1 proof, in level 1's format. Present when level 1's verifier
+# does not fit the last level's one group.
+protocol_family = "WHIR"
+name = "level_2"
+log_inv_rate = 1
+num_iterations = 7
+folding_factors = [8, 4, 4, 4, 4, 4, 1]
+log_inv_rates = [1, 4, 5, 6, 7, 8, 9, 9]
+log_degree = 29
+batch_size = 1
+power_batching = false
+constraint_degree = 3
+num_constraints = 4294967296
+air_max_degree = 5
+opening_points = 256
+num_queries = [229, 57, 46, 39, 33, 29, 26]
+num_ood_samples = [1, 1, 1, 1, 1, 1]
+grinding_batching_phase = 0
+grinding_bits_folding = [[0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0]]
+grinding_bits_queries = [18, 18, 18, 18, 18, 18, 18]
+grinding_bits_ood = [0, 0, 0, 0, 0, 0]
+gap_to_radius = 0.0033333333333333335
+
+[[circuits.lookups]]
+# As level 1's.
+name = "bus"
+logup_type = "multivariate"
+multilinear_fingerprint = false
+rows_L = 137438953472
+rows_T = 0
+num_columns_S = 59
+num_lookups_M = 130
+grinding_bits_lookup = 0
+
+
+[[circuits]]
+# FINAL: the published proof, compression 4. One group of at most two polynomials of at most
+# 2^26 values (last_level.rs:116-121; levels.rs:325-336; wlfm.rs:424): one chain over 27
+# variables. Rate 1/16, first fold 4, shrink 2, final polynomial of at most 9 variables
+# (last_level.rs:71,75,124-135,231-236): rounds of 4, 4, 4, 4, 4, then 2^6 values sent. Counts
+# 57, 39, 29, 24, 20 at log inverse rates 4, 6, 8, 10, 12.
+#
+# Proof size. The model's own estimate is the WHIR opening alone (149 KiB expected). The
+# published file also carries the LogUp-GKR and sumcheck messages, the column claims and the
+# statement, which this model has no terms for: files are about 266 KB on the median mainnet
+# block of our benchmark and 294 KB on the large one (last_level.rs:149-151). ENVELOPE:
+# `num_evals` is not a count of evaluations. It stands for those bytes as 24-byte field
+# elements, (294,000 - 152,344) / 24, so that the size row is the large block's file.
+protocol_family = "WHIR"
+name = "final"
+log_inv_rate = 4
+num_iterations = 5
+folding_factors = [5, 4, 4, 4, 4]
+log_inv_rates = [4, 6, 8, 10, 12, 12]
+log_degree = 27
+batch_size = 1
+power_batching = false
+constraint_degree = 3
+num_constraints = 4294967296
+air_max_degree = 5
+opening_points = 256
+num_queries = [57, 39, 29, 24, 20]
+num_ood_samples = [1, 1, 1, 1]
+grinding_batching_phase = 0
+grinding_bits_folding = [[0, 0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]
+grinding_bits_queries = [18, 18, 18, 18, 18]
+grinding_bits_ood = [0, 0, 0, 0]
+gap_to_radius = 0.0033333333333333335
+num_evals = 5902
+proof_size = "266 KB"
+proof_size_max = "294 KB"
+
+[[circuits.lookups]]
+# The recursion VM's buses, as level 1's, over at most 2^27 rows: the group's two polynomials
+# hold at most 2^27 values, and every row of a table takes at least one.
+name = "bus"
+logup_type = "multivariate"
+multilinear_fingerprint = false
+rows_L = 134217728
+rows_T = 0
+num_columns_S = 59
+num_lookups_M = 130
+grinding_bits_lookup = 0

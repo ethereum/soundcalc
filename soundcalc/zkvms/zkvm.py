@@ -128,6 +128,7 @@ class zkVM:
         pcs = WHIR(WHIRConfig(
             hash_size_bits=cls._hash_size_bits(config, section),
             log_inv_rate=section["log_inv_rate"],
+            log_inv_rates=section.get("log_inv_rates"),
             num_iterations=section["num_iterations"],
             folding_factors=section["folding_factors"],
             field=field,

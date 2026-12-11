@@ -2,6 +2,9 @@
 
 toml format changes, newest-first.
 
+### 2026-12-08 — WHIR rate schedule
+- added optional `log_inv_rates` to WHIR `[[circuits]]` sections: the log inverse rate of each iteration and a final one (`num_iterations + 1` entries, the first equal to `log_inv_rate`), for implementations whose domain shrinks by more than a factor of 2 in an iteration; if unset, the domain halves in every iteration, as in the paper, so no existing report changes
+
 ### 2026-11-08 — SWIRL proof shape
 - added optional `proof_size_num_gkr_rounds`, `proof_size_num_column_openings`, `proof_size_num_opening_parts`, `proof_size_num_cached_commitments` and `proof_size_num_commitments` to SWIRL `[[circuits]]` sections: the LogUp-GKR layers, the batch-constraint column openings and opening parts, the cached-trace commitments and the stacked commitments of one proof, for a circuit whose proof shapes are known (for example its largest proof's); unset, each keeps the bound or the OpenVM layout used so far (unset opening parts are `num_airs + num_commitments - 1`, so they follow `proof_size_num_commitments`); only affects the proof size
 

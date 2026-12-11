@@ -1,6 +1,7 @@
 
 import math
 from dataclasses import dataclass
+from typing import Optional
 
 from soundcalc.common.fields import FieldParams
 from soundcalc.common.utils import (
@@ -298,6 +299,36 @@ class WHIRConfig:
     # agree on the sampled OOD point.
     grinding_bits_ood: list[int]
 
+    # An optional explicit schedule of the log inverse rates, $[\mu_0, ..., \mu_M]$.
+    #
+    # This list has length $M+1$: one entry for each function $f_0, ..., f_{M-1}$,
+    # and a last one for the domain the final polynomial is checked on. The first
+    # entry must be `log_inv_rate`.
+    #
+    # ### Default
+    #
+    # In the paper (Construction 5.1) the domain halves in every iteration, so
+    # $\mu_{i+1} = \mu_i + (k_i - 1)$. This is what is assumed if the parameter
+    # is not set.
+    #
+    # ### When to set it
+    #
+    # An implementation may shrink the domain by more than a factor of 2 in an
+    # iteration, for a smaller prover and a rate that falls slower: if the domain
+    # shrinks by $2^{r_i}$, then $\mu_{i+1} = \mu_i + (k_i - r_i)$.
+    #
+    # The error terms of Theorem 5.2 only depend on the codes $C_{RS}^{i,s}$,
+    # that is, on the rate and the dimension in each iteration, so they are
+    # computed as before, at these rates. The same holds for the proof size,
+    # where the rate gives the depth of each tree.
+    #
+    # ### Rust Implementation Note
+    #
+    # Compare `RateSchedule` in the reference implementation, where `Stepping`
+    # is the paper's schedule and `Capped` / `Adaptive` are not:
+    # https://github.com/WizardOfMenlo/whir/blob/main/src/whir/params/request.rs
+    log_inv_rates: Optional[list[int]] = None
+
 
 class WHIR(PCS):
     """
@@ -371,6 +402,23 @@ class WHIR(PCS):
             self.log_degrees.append(self.log_degrees[-1] - k)
             self.log_inv_rates.append(self.log_inv_rates[-1] + (k - 1))
 
+        # An implementation may shrink its domain by more than a factor of 2 in an
+        # iteration. Its rates are then given explicitly, and replace the recurrence.
+        self.has_explicit_rates = config.log_inv_rates is not None
+        if config.log_inv_rates is not None:
+            assert len(config.log_inv_rates) == self.num_iterations + 1, (
+                f"Expected {self.num_iterations + 1} log inverse rates "
+                f"(one per iteration and a final one), got {len(config.log_inv_rates)}"
+            )
+            assert config.log_inv_rates[0] == config.log_inv_rate, (
+                f"log_inv_rates[0] must equal log_inv_rate "
+                f"({config.log_inv_rates[0]} != {config.log_inv_rate})"
+            )
+            assert all(mu > 0 for mu in config.log_inv_rates), (
+                "Every log inverse rate must be > 0 (rate < 1.0)"
+            )
+            self.log_inv_rates = list(config.log_inv_rates)
+
         # Domain validity check
 
         # Calculate the initial domain size in bits: |L| = 2^{m + log_inv_rate}
@@ -394,6 +442,18 @@ class WHIR(PCS):
             f"  - Folding Factor (k_0): {self.folding_factors[0]}\n"
             f"  - Required 2-adicity: {required_two_adicity} (Domain / 2^k_0)"
         )
+
+        # An explicit schedule can raise a later rate, so each later domain gets the
+        # same check as the initial one: |L_i| / 2^{k_i} for the function f_i, and the
+        # domain the final polynomial is checked on.
+        if self.has_explicit_rates:
+            for i in range(1, self.num_iterations + 1):
+                k_i = self.folding_factors[i] if i < self.num_iterations else 0
+                required_two_adicity = self.log_degrees[i] + self.log_inv_rates[i] - k_i
+                assert required_two_adicity <= self.field.two_adicity, (
+                    f"Field {self.field.name} 2-adicity ({self.field.two_adicity}) is too low "
+                    f"in iteration {i}: required {required_two_adicity}"
+                )
 
         # Array length consistency checks
 
@@ -873,6 +933,14 @@ class WHIR(PCS):
         lines.append("```")
         return "\n".join(lines)
 
+    def _get_report_rate_lines(self) -> list[str]:
+        """
+        Returns the report line for an explicit rate schedule, and nothing for the paper's schedule.
+        """
+        if not self.has_explicit_rates:
+            return []
+        return [f"- Log inverse rates (explicit schedule): {self.log_inv_rates}"]
+
     def get_report_parameter_lines(self) -> list[str]:
         batching = "Powers" if self.power_batching else "Affine"
         return [
@@ -880,6 +948,7 @@ class WHIR(PCS):
             f"- Field: {self.field.to_string()}",
             f"- Iterations (M): {self.num_iterations}",
             f"- Folding factors (k_i): {self.folding_factors}",
+            *self._get_report_rate_lines(),
             f"- Constraint degree: {self.constraint_degree}",
             f"- Batch size: {self.batch_size}",
             f"- Batching: {batching}",

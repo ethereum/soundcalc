@@ -19,6 +19,7 @@ from soundcalc.zkvms import (
     sp1,
     venus,
     zkdtvm_v080,
+    lambdavm,
 )
 from soundcalc import report_cli, report_md
 
@@ -36,6 +37,7 @@ _LOADERS = [
     ("SP1", sp1.load),
     ("Venus", venus.load),
     ("zkDTVM", zkdtvm_v080.load),
+    ("Lambda VM", lambdavm.load),
 ]
 
 
